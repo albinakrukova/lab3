@@ -12,7 +12,7 @@ typedef struct Stack {
 
 Stack *stack_create(void);
 void stack_push(Stack *s, int value);
-Node *stack_pop(Stack *s);
+int stack_pop(Stack *s, int *value);
 int stack_peek(Stack *s, int *value);
 
 Stack *create_stack(int *numbers, int count);
