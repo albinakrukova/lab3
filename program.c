@@ -10,13 +10,20 @@ void print_numbers(int *a, int n) {
 }
 
 void print_stack(Stack *s) {
-    if (s == NULL) return;
-    Node *cur = s->head;
-    while (cur != NULL) {
-        printf("%d ", cur->value);
-        cur = cur->next;
+    Stack *copy = stack_create();
+    if (copy == NULL) return;
+
+    int value;
+    while (stack_pop(s, &value)) {
+        printf("%d ", value);
+        stack_push(copy, value);
     }
     printf("\n");
+
+    while (stack_pop(copy, &value)) {
+        stack_push(s, value);
+    }
+    free_stack(copy);
 }
 
 int save_numbers(char *filename, int *a, int n, Stack *sorted) {
@@ -27,15 +34,18 @@ int save_numbers(char *filename, int *a, int n, Stack *sorted) {
     for (int i = 0; i < n; i++) fprintf(file, "%d ", a[i]);
 
     fprintf(file, "\nотсортированный ряд: ");
-    if (sorted != NULL) {
-        Node *cur = sorted->head;
-        while (cur != NULL) {
-            fprintf(file, "%d ", cur->value);
-            cur = cur->next;
-        }
+    Stack *copy = stack_create();
+    int value;
+    while (stack_pop(sorted, &value)) {
+        fprintf(file, "%d ", value);
+        stack_push(copy, value);
     }
-    fprintf(file, "\n");
+    while (stack_pop(copy, &value)) {
+        stack_push(sorted, value);
+    }
+    free_stack(copy);
 
+    fprintf(file, "\n");
     return fclose(file) == 0;
 }
 
