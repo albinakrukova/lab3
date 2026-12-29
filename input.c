@@ -18,7 +18,9 @@ int get_choice() {
 
     while (1) {
         printf("выберите пункт 1-3: ");
-        if (fgets(line, sizeof(line), stdin) == NULL) return 3;
+        if (fgets(line, sizeof(line), stdin) == NULL) {
+            return 3;
+        }
         if (sscanf(line, " %d %c", &choice, &extra) == 1 &&
             choice >= 1 && choice <= 3) {
             return choice;
@@ -39,8 +41,12 @@ int input_numbers(int **numbers, int *count) {
 
     int has_newline = 0;
     for (p = line; *p != '\0'; p++) {
-        if (*p == '\n') { has_newline = 1; break; }
+        if (*p == '\n') {
+            has_newline = 1;
+            break;
+        }
     }
+
     if (!has_newline) {
         if (!feof(stdin)) {
             clear_buffer();

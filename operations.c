@@ -1,116 +1,159 @@
 #include <stdlib.h>
 #include "lab3.h"
 
-static void push_node(Node **top, Node *node) {
-    node->next = *top;
-    *top = node;
+Stack *stack_create(void) {
+    Stack *s = malloc(sizeof(Stack));
+    if (s == NULL) return NULL;
+    s->head = NULL;
+    return s;
 }
 
-Node *push(Node *top, int value) {
+void stack_push(Stack *s, int value) {
+    if (s == NULL) return;
     Node *node = malloc(sizeof(Node));
-    if (node == NULL) return NULL;
+    if (node == NULL) return;
     node->value = value;
-    push_node(&top, node);
-    return top;
+    node->next = s->head;
+    s->head = node;
 }
 
-Node *pop(Node **top) {
-    if (*top == NULL) return NULL;
-    Node *node = *top;
-    *top = node->next;
+Node *stack_pop(Stack *s) {
+    if (s == NULL || s->head == NULL) return NULL;
+    Node *node = s->head;
+    s->head = node->next;
     node->next = NULL;
     return node;
 }
 
-int peek(Node *top, int *value) {
-    if (top == NULL) return 0;
-    *value = top->value;
+int stack_peek(Stack *s, int *value) {
+    if (s == NULL || s->head == NULL) return 0;
+    *value = s->head->value;
     return 1;
 }
 
-Node *create_stack(int *numbers, int count) {
-    Node *top = NULL;
+Stack *create_stack(int *numbers, int count) {
+    Stack *s = stack_create();
+    if (s == NULL) return NULL;
+
     for (int i = 0; i < count; i++) {
-        Node *new_top = push(top, numbers[i]);
-        if (new_top == NULL) {
-            free_stack(top);
-            return NULL;
-        }
-        top = new_top;
+        stack_push(s, numbers[i]);
     }
-    return top;
+    return s;
 }
 
-void free_stack(Node *head) {
-    while (head != NULL) {
-        free(pop(&head));
+void free_stack(Stack *s) {
+    if (s == NULL) return;
+    while (s->head != NULL) {
+        free(stack_pop(s));
+    }
+    free(s);
+}
+
+static void move_all(Stack *from, Stack *to) {
+    while (from->head != NULL) {
+        Node *node = stack_pop(from);
+        node->next = to->head;
+        to->head = node;
     }
 }
 
-static void move_all(Node **from, Node **to) {
-    while (*from != NULL) {
-        push_node(to, pop(from));
+Stack *insertion_sort(Stack *s) {
+    Stack *sorted = stack_create();
+    Stack *temporary = stack_create();
+    if (sorted == NULL || temporary == NULL) {
+        free_stack(sorted);
+        free_stack(temporary);
+        return NULL;
     }
-}
 
-Node *insertion_sort(Node *head) {
-    Node *sorted = NULL;
-    Node *temporary = NULL;
-
-    while (head != NULL) {
-        Node *node = pop(&head);
-
+    while (s->head != NULL) {
+        Node *node = stack_pop(s);
         int top_val;
-        while (sorted != NULL && peek(sorted, &top_val) && top_val <= node->value) {
-            push_node(&temporary, pop(&sorted));
+
+        while (sorted->head != NULL && stack_peek(sorted, &top_val) && top_val <= node->value) {
+            Node *tmp = stack_pop(sorted);
+            tmp->next = temporary->head;
+            temporary->head = tmp;
         }
 
-        push_node(&sorted, node);
-        move_all(&temporary, &sorted);
+        node->next = sorted->head;
+        sorted->head = node;
+        move_all(temporary, sorted);
     }
+
+    free_stack(temporary);
+    free_stack(s);
     return sorted;
 }
 
-static Node *merge_stacks(Node *left, Node *right) {
-    Node *reversed = NULL;
-    Node *sorted = NULL;
+static Stack *merge_stacks(Stack *left, Stack *right) {
+    Stack *reversed = stack_create();
+    Stack *sorted = stack_create();
+    if (reversed == NULL || sorted == NULL) {
+        free_stack(reversed);
+        free_stack(sorted);
+        return NULL;
+    }
 
-    while (left != NULL && right != NULL) {
+    while (left->head != NULL && right->head != NULL) {
         int lv, rv;
-        peek(left, &lv);
-        peek(right, &rv);
+        stack_peek(left, &lv);
+        stack_peek(right, &rv);
 
         if (lv <= rv) {
-            push_node(&reversed, pop(&left));
+            Node *node = stack_pop(left);
+            node->next = reversed->head;
+            reversed->head = node;
         } else {
-            push_node(&reversed, pop(&right));
+            Node *node = stack_pop(right);
+            node->next = reversed->head;
+            reversed->head = node;
         }
     }
 
-    move_all(&left, &reversed);
-    move_all(&right, &reversed);
-    move_all(&reversed, &sorted);
+    move_all(left, reversed);
+    move_all(right, reversed);
+    move_all(reversed, sorted);
+
+    free_stack(reversed);
+    free_stack(left);
+    free_stack(right);
     return sorted;
 }
 
-static Node *sort_top(Node **input, size_t count) {
-    if (count == 0) return NULL;
-    if (count == 1) return pop(input);
+static Stack *sort_top(Stack *s, size_t count) {
+    if (count == 0) return stack_create();
+    if (count == 1) {
+        Stack *one = stack_create();
+        Node *node = stack_pop(s);
+        if (node != NULL) {
+            node->next = one->head;
+            one->head = node;
+        }
+        return one;
+    }
 
     size_t left_count = count / 2;
-    Node *left = sort_top(input, left_count);
-    Node *right = sort_top(input, count - left_count);
+    Stack *left = sort_top(s, left_count);
+    Stack *right = sort_top(s, count - left_count);
     return merge_stacks(left, right);
 }
 
-Node *merge_sort(Node *head) {
-    Node *temporary = NULL;
-    size_t count = 0;
+Stack *merge_sort(Stack *s) {
+    Stack *temporary = stack_create();
+    if (temporary == NULL) return NULL;
 
-    while (head != NULL) {
-        push_node(&temporary, pop(&head));
+    size_t count = 0;
+    while (s->head != NULL) {
+        Node *node = stack_pop(s);
+        node->next = temporary->head;
+        temporary->head = node;
         count++;
     }
-    move_all(&temporary, &head);
-    return sort_top(&head, count);
+    move_all(temporary, s);
+    free_stack(temporary);
+
+    Stack *result = sort_top(s, count);
+    free_stack(s);
+    return result;
 }

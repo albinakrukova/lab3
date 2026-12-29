@@ -9,15 +9,17 @@ void print_numbers(int *a, int n) {
     printf("\n");
 }
 
-void print_stack(Node *head) {
-    while (head != NULL) {
-        printf("%d ", head->value);
-        head = head->next;
+void print_stack(Stack *s) {
+    if (s == NULL) return;
+    Node *cur = s->head;
+    while (cur != NULL) {
+        printf("%d ", cur->value);
+        cur = cur->next;
     }
     printf("\n");
 }
 
-int save_numbers(char *filename, int *a, int n, Node *sorted) {
+int save_numbers(char *filename, int *a, int n, Stack *sorted) {
     FILE *file = fopen(filename, "w");
     if (file == NULL) return 0;
 
@@ -25,9 +27,12 @@ int save_numbers(char *filename, int *a, int n, Node *sorted) {
     for (int i = 0; i < n; i++) fprintf(file, "%d ", a[i]);
 
     fprintf(file, "\nотсортированный ряд: ");
-    while (sorted != NULL) {
-        fprintf(file, "%d ", sorted->value);
-        sorted = sorted->next;
+    if (sorted != NULL) {
+        Node *cur = sorted->head;
+        while (cur != NULL) {
+            fprintf(file, "%d ", cur->value);
+            cur = cur->next;
+        }
     }
     fprintf(file, "\n");
 
@@ -86,16 +91,19 @@ double measure_time(int *a, int n, int use_merge) {
     double total = 0;
 
     for (int i = 0; i < repeats; i++) {
-        Node *head = create_stack(a, n);
-        if (head == NULL) return -1;
+        Stack *s = create_stack(a, n);
+        if (s == NULL) return -1;
 
         clock_t start = clock();
-        if (use_merge) head = merge_sort(head);
-        else head = insertion_sort(head);
+        if (use_merge) {
+            s = merge_sort(s);
+        } else {
+            s = insertion_sort(s);
+        }
         clock_t finish = clock();
 
         total += (double)(finish - start) / CLOCKS_PER_SEC;
-        free_stack(head);
+        free_stack(s);
     }
 
     return total * 1000 / repeats;
@@ -135,7 +143,7 @@ void sort_input() {
 
     if (!input_numbers(&numbers, &count)) return;
 
-    Node *stack = create_stack(numbers, count);
+    Stack *stack = create_stack(numbers, count);
     if (stack == NULL) {
         printf("не удалось создать стек.\n");
         free(numbers);
