@@ -5,9 +5,7 @@
 #include "lab3.h"
 
 void print_numbers(int *a, int n) {
-    for (int i = 0; i < n; i++) {
-        printf("%d ", a[i]);
-    }
+    for (int i = 0; i < n; i++) printf("%d ", a[i]);
     printf("\n");
 }
 
@@ -21,14 +19,11 @@ void print_stack(Node *head) {
 
 int save_numbers(char *filename, int *a, int n, Node *sorted) {
     FILE *file = fopen(filename, "w");
-    if (file == NULL) {
-        return 0;
-    }
+    if (file == NULL) return 0;
 
     fprintf(file, "исходный ряд: ");
-    for (int i = 0; i < n; i++) {
-        fprintf(file, "%d ", a[i]);
-    }
+    for (int i = 0; i < n; i++) fprintf(file, "%d ", a[i]);
+
     fprintf(file, "\nотсортированный ряд: ");
     while (sorted != NULL) {
         fprintf(file, "%d ", sorted->value);
@@ -36,22 +31,17 @@ int save_numbers(char *filename, int *a, int n, Node *sorted) {
     }
     fprintf(file, "\n");
 
-    if (fclose(file) != 0) {
-        return 0;
-    }
-    return 1;
+    return fclose(file) == 0;
 }
 
 void show_file(char *filename) {
     FILE *file = fopen(filename, "r");
-    int c;
     if (file == NULL) {
         printf("не удалось открыть файл %s\n", filename);
         return;
     }
-    while ((c = fgetc(file)) != EOF) {
-        putchar(c);
-    }
+    int c;
+    while ((c = fgetc(file)) != EOF) putchar(c);
     fclose(file);
 }
 
@@ -62,17 +52,11 @@ int load_test(char *filename, int **numbers, int *count) {
     int capacity = 0;
     int value;
 
-    if (file == NULL) {
-        return 0;
-    }
+    if (file == NULL) return 0;
+
     while (fscanf(file, "%d", &value) == 1) {
         if (n == capacity) {
-            int new_capacity;
-            if (capacity == 0) {
-                new_capacity = 100;
-            } else {
-                new_capacity = capacity * 2;
-            }
+            int new_capacity = (capacity == 0) ? 100 : capacity * 2;
             int *temp = realloc(a, new_capacity * sizeof(int));
             if (temp == NULL) {
                 free(a);
@@ -82,14 +66,15 @@ int load_test(char *filename, int **numbers, int *count) {
             capacity = new_capacity;
             a = temp;
         }
-        a[n] = value;
-        n++;
+        a[n++] = value;
     }
+
     if (!feof(file) || n == 0) {
         free(a);
         fclose(file);
         return 0;
     }
+
     fclose(file);
     *numbers = a;
     *count = n;
@@ -102,22 +87,17 @@ double measure_time(int *a, int n, int use_merge) {
 
     for (int i = 0; i < repeats; i++) {
         Node *head = create_stack(a, n);
-        clock_t start;
-        clock_t finish;
+        if (head == NULL) return -1;
 
-        if (head == NULL) {
-            return -1;
-        }
-        start = clock();
-        if (use_merge) {
-            head = merge_sort(head);
-        } else {
-            head = insertion_sort(head);
-        }
-        finish = clock();
+        clock_t start = clock();
+        if (use_merge) head = merge_sort(head);
+        else head = insertion_sort(head);
+        clock_t finish = clock();
+
         total += (double)(finish - start) / CLOCKS_PER_SEC;
         free_stack(head);
     }
+
     return total * 1000 / repeats;
 }
 
@@ -130,16 +110,15 @@ void benchmark() {
         char filename[100];
         int *a;
         int n;
-        double t1;
-        double t2;
 
         snprintf(filename, sizeof(filename), "tests/test_%d.txt", sizes[i]);
         if (!load_test(filename, &a, &n)) {
             printf("ошибка чтения %s\n", filename);
             return;
         }
-        t1 = measure_time(a, n, 0);
-        t2 = measure_time(a, n, 1);
+
+        double t1 = measure_time(a, n, 0);
+        double t2 = measure_time(a, n, 1);
         free(a);
 
         if (t1 < 0 || t2 < 0) {
@@ -153,12 +132,10 @@ void benchmark() {
 void sort_input() {
     int *numbers = NULL;
     int count = 0;
-    Node *stack;
 
-    if (!input_numbers(&numbers, &count)) {
-        return;
-    }
-    stack = create_stack(numbers, count);
+    if (!input_numbers(&numbers, &count)) return;
+
+    Node *stack = create_stack(numbers, count);
     if (stack == NULL) {
         printf("не удалось создать стек.\n");
         free(numbers);
@@ -167,6 +144,7 @@ void sort_input() {
 
     printf("\nисходный ряд: ");
     print_numbers(numbers, count);
+
     printf("стек (с вершины): ");
     print_stack(stack);
 
@@ -174,11 +152,11 @@ void sort_input() {
     printf("отсортированный ряд: ");
     print_stack(stack);
 
-    if (save_numbers("numbers.txt", numbers, count, stack)) {
+    if (save_numbers("numbers.txt", numbers, count, stack))
         printf("результат сохранён в numbers.txt\n");
-    } else {
+    else
         printf("не удалось сохранить файл.\n");
-    }
+
     free_stack(stack);
     free(numbers);
 }
@@ -200,12 +178,8 @@ void run_program(int argc, char *argv[]) {
         printf("3. выход\n");
         choice = get_choice();
 
-        if (choice == 1) {
-            sort_input();
-        } else if (choice == 2) {
-            benchmark();
-        } else {
-            break;
-        }
+        if (choice == 1) sort_input();
+        else if (choice == 2) benchmark();
+        else break;
     }
 }
